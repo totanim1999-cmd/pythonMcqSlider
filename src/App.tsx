@@ -19,8 +19,8 @@ import {
   CloudCheck,
   Undo2,
 } from "lucide-react";
-import { example, parse, themes, type Quiz } from "./quiz";
-import { draw, exportDeck, writingTop } from "./render";
+import { banglaExample, example, parse, themes, type Quiz } from "./quiz";
+import { draw, exportDeck, fontsReady } from "./render";
 
 function Slide({
   q,
@@ -42,7 +42,7 @@ function Slide({
       if (active && ref.current) draw(ref.current, q, i, t, show, small);
     }
     paint();
-    document.fonts.ready.then(paint);
+    fontsReady().then(paint, paint);
     return () => {
       active = false;
     };
@@ -67,8 +67,6 @@ export default function App() {
     [raw, setRaw] = useState<string>(init?.raw ?? example),
     [deck, setDeck] = useState<string>(init?.deck ?? example),
     [theme, setTheme] = useState<number>(init?.theme ?? 0);
-  const [notes, setNotes] = useState<Record<string, string>>(init?.notes ?? {});
-  const [writing, setWriting] = useState(false);
   const [i, index] = useState(0),
     [show, reveal] = useState(false),
     [mode, setMode] = useState(""),
@@ -84,43 +82,11 @@ export default function App() {
     list = useMemo(() => parse(deck).slides, [deck]),
     q = list[i],
     count = list.length;
-  const keys = useMemo(
-    () => list.map((item, j) => JSON.stringify([j, item])),
-    [list],
-  );
-  const note = notes[keys[i]] ?? "";
-  function board(live: boolean) {
-    const visible = !live || show || writing;
-    return (
-      <div className="board">
-        <Slide q={q} i={i} t={theme} show={show} />
-        <div
-          className="writing"
-          style={{ top: `${(writingTop(q) + 103) / 9}%` }}
-        >
-          {visible ? (
-            <textarea
-              key={keys[i]}
-              aria-label="Teacher explanation"
-              autoFocus={live && writing}
-              placeholder="Write an explanation here…"
-              value={note}
-              onChange={(e) =>
-                setNotes({ ...notes, [keys[i]]: e.target.value })
-              }
-            />
-          ) : (
-            <button onClick={() => setWriting(true)}>Click to write…</button>
-          )}
-        </div>
-      </div>
-    );
-  }
+  const slide = <Slide q={q} i={i} t={theme} show={show} />;
   const present = mode === "present",
     expanded = present || mode === "expand";
   function go(j: number) {
     index(Math.max(0, Math.min(j, count - 1)));
-    setWriting(false);
     reveal(false);
   }
   function generate() {
@@ -141,13 +107,13 @@ export default function App() {
     try {
       localStorage.setItem(
         "pyslides-v1",
-        JSON.stringify({ raw, deck, theme, notes }),
+        JSON.stringify({ raw, deck, theme }),
       );
       save(true);
     } catch {
       save(false);
     }
-  }, [raw, deck, theme, notes]);
+  }, [raw, deck, theme]);
   useEffect(() => {
     if (notice) {
       const timer = setTimeout(() => say(""), 3200);
@@ -169,9 +135,8 @@ export default function App() {
       if (!expanded || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === "ArrowLeft") go(i - 1);
       if (e.key === "ArrowRight") go(i + 1);
-      if (e.code === "Space" && (q?.answer >= 0 || note)) {
+      if (e.code === "Space" && q?.answer >= 0) {
         e.preventDefault();
-        setWriting(false);
         reveal(!show);
       }
     }
@@ -181,11 +146,7 @@ export default function App() {
   async function download() {
     setBusy(true);
     try {
-      await exportDeck(
-        list,
-        theme,
-        list.map((_, j) => notes[keys[j]] ?? ""),
-      );
+      await exportDeck(list, theme);
     } catch {
       say("Export failed. Please try again.");
     } finally {
@@ -193,7 +154,6 @@ export default function App() {
     }
   }
   function open(view: string) {
-    setWriting(false);
     reveal(false);
     setMode(view);
   }
@@ -222,17 +182,10 @@ export default function App() {
         className="answer"
         role="switch"
         aria-checked={show}
-        disabled={!q || (q.answer < 0 && !note)}
-        onClick={() => {
-          setWriting(false);
-          reveal(!show);
-        }}
+        disabled={!q || q.answer < 0}
+        onClick={() => reveal(!show)}
       >
-        {q && q.answer < 0
-          ? note
-            ? "Show explanation"
-            : "No answer key"
-          : "Show answer"}
+        {q && q.answer < 0 ? "No answer key" : "Show answer"}
         <span className="switch" />
       </button>
     </div>
@@ -417,7 +370,7 @@ export default function App() {
                 <Maximize />
               </button>
             </div>
-            {board(false)}
+            {slide}
             {navigation}
             <div ref={strip} className="strip">
               {list.map((item, j) => (
@@ -452,7 +405,7 @@ export default function App() {
             </button>
             {expanded ? (
               <>
-                {board(true)}
+                {slide}
                 {navigation}
               </>
             ) : (
@@ -463,16 +416,16 @@ export default function App() {
                 </h2>
                 <p>
                   Start each question on a new line. Put Python code below the
-                  question, then list 2–8 choices, one per line. Use A) or A.
-                  for labels.
+                  question, then list 2–8 choices, one per line. Label them A, B,
+                  C, D or ক, খ, গ, ঘ, as A) or A.
                 </p>
-                <pre>{example.split("\n\n2.")[0]}</pre>
+                <div className="samples">
+                  <pre>{example.split("\n\n2.")[0]}</pre>
+                  <pre lang="bn">{banglaExample}</pre>
+                </div>
                 <p>
-                  Repeat for each MCQ. An optional Answer line enables answer
-                  reveal and adds the key to PowerPoint speaker notes. Write an
-                  explanation in the preview to include it in the notes. During
-                  presentation, reveal it with the answer or click the writing
-                  area to edit it live.
+                  Repeat for each MCQ. An optional Answer or উত্তর line enables
+                  answer reveal and adds the key to PowerPoint speaker notes.
                 </p>
                 <p>
                   Select Generate Slides after editing to update the preview and
