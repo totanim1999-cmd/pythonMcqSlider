@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Play,
@@ -19,8 +19,9 @@ import {
   CloudCheck,
   Undo2,
 } from "lucide-react";
-import { banglaExample, example, parse, themes, type Quiz } from "./quiz";
+import { banglaExample, example, parse, type Quiz } from "./quiz";
 import { draw, exportDeck, fontsReady } from "./render";
+import { applyTheme, styles, themes } from "./themes";
 import { exportPdf } from "./pdf";
 
 function Slide({
@@ -56,6 +57,7 @@ function Slide({
     />
   );
 }
+const sample = parse(example).slides[0];
 const saved = () => {
   try {
     return JSON.parse(localStorage.getItem("pyslides-v1") || "null");
@@ -67,7 +69,7 @@ export default function App() {
   const [init] = useState(saved),
     [raw, setRaw] = useState<string>(init?.raw ?? example),
     [deck, setDeck] = useState<string>(init?.deck ?? example),
-    [theme, setTheme] = useState<number>(init?.theme ?? 0);
+    [theme, setTheme] = useState<number>(themes[init?.theme] ? init.theme : 0);
   const [i, index] = useState(0),
     [show, reveal] = useState(false),
     [mode, setMode] = useState(""),
@@ -78,7 +80,8 @@ export default function App() {
     [stored, save] = useState(false);
   const input = useRef<HTMLInputElement>(null),
     editor = useRef<HTMLTextAreaElement>(null),
-    strip = useRef<HTMLDivElement>(null);
+    strip = useRef<HTMLDivElement>(null),
+    picker = useRef<HTMLDivElement>(null);
   const { slides, errors } = useMemo(() => parse(raw), [raw]),
     list = useMemo(() => parse(deck).slides, [deck]),
     q = list[i],
@@ -106,15 +109,21 @@ export default function App() {
   }
   useEffect(() => {
     try {
-      localStorage.setItem(
-        "pyslides-v1",
-        JSON.stringify({ raw, deck, theme }),
-      );
+      localStorage.setItem("pyslides-v1", JSON.stringify({ raw, deck, theme }));
       save(true);
     } catch {
       save(false);
     }
   }, [raw, deck, theme]);
+  useLayoutEffect(() => applyTheme(themes[theme]), [theme]);
+  useEffect(() => {
+    if (!menu) return;
+    function outside(e: PointerEvent) {
+      if (!picker.current?.contains(e.target as Node)) toggle(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [menu]);
   useEffect(() => {
     if (notice) {
       const timer = setTimeout(() => say(""), 3200);
@@ -344,35 +353,44 @@ export default function App() {
                 <Monitor />
                 Slide Preview
               </h2>
-              <div className="themes">
+              <div className="themes" ref={picker}>
                 <button
                   className="outline"
                   onClick={() => toggle(!menu)}
                   aria-expanded={menu}
+                  title={themes[theme].name}
                 >
-                  <i style={{ background: themes[theme][3] }} />
+                  <i style={{ background: themes[theme].accent }} />
                   Theme
                   <ChevronDown />
                 </button>
                 {menu && (
-                  <>
-                    <div className="back" onClick={() => toggle(false)} />
-                    <div className="dropdown">
-                      {themes.map(([name, , , color], j) => (
-                        <button
-                          key={name}
-                          onClick={() => {
-                            setTheme(j);
-                            toggle(false);
-                          }}
-                        >
-                          <i style={{ background: color }} />
-                          {name}
-                          {j === theme && <Check />}
-                        </button>
-                      ))}
-                    </div>
-                  </>
+                  <div className="gallery">
+                    {styles.map(([style, label]) => (
+                      <section key={style} aria-label={label}>
+                        <h3>{label}</h3>
+                        <div>
+                          {themes.map(
+                            (item, j) =>
+                              item.style === style && (
+                                <button
+                                  key={item.name}
+                                  aria-label={item.name}
+                                  aria-pressed={j === theme}
+                                  onClick={() => setTheme(j)}
+                                >
+                                  <Slide q={q ?? sample} i={i} t={j} small />
+                                  <span>
+                                    {item.name}
+                                    {j === theme && <Check />}
+                                  </span>
+                                </button>
+                              ),
+                          )}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
                 )}
               </div>
               <button
@@ -429,8 +447,8 @@ export default function App() {
                 </h2>
                 <p>
                   Start each question on a new line. Put Python code below the
-                  question, then list 2–8 choices, one per line. Label them A, B,
-                  C, D or ক, খ, গ, ঘ, as A) or A.
+                  question, then list 2–8 choices, one per line. Label them A,
+                  B, C, D or ক, খ, গ, ঘ, as A) or A.
                 </p>
                 <div className="samples">
                   <pre>{example.split("\n\n2.")[0]}</pre>

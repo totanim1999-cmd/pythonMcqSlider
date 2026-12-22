@@ -159,9 +159,3 @@ export function parse(text: string) {
   finish();
   return { slides, errors };
 }
-export const themes = [
-  ["Cosmic Violet", "#10112e", "#251663", "#9864ff"],
-  ["Ocean Blue", "#04162e", "#073e73", "#36cafe"],
-  ["Emerald", "#041e24", "#084b49", "#34efbb"],
-  ["Rose", "#230c29", "#601d54", "#ff77ad"],
-];

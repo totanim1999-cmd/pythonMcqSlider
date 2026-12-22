@@ -1,82 +1,33 @@
-import { faPython } from "@fortawesome/free-brands-svg-icons";
-import { themes, type Quiz } from "./quiz";
+import { type Quiz } from "./quiz";
+import { badge, panel, resetScenes, sans, scene, tick } from "./skins";
+import { inkOf, textOn, themes } from "./themes";
 // Kalpurush only covers Bangla (see its unicode-range), so Latin text falls
 // through to the second font.
-const sans = 'Kalpurush, "Inter Variable", sans-serif';
 const mono = 'Kalpurush, "JetBrains Mono", monospace';
+let loading: Promise<void> | undefined;
+// Scenes include the "Python Quiz" title, so any drawn before the fonts
+// arrived are thrown away once.
 export const fontsReady = () =>
-  Promise.all([
+  (loading ??= Promise.all([
     document.fonts.load("16px Kalpurush", "ক"),
+    document.fonts.load('650 39px "Inter Variable"'),
+    document.fonts.load('16px "JetBrains Mono"'),
     document.fonts.ready,
-  ]);
-const cache = new Map<number, HTMLCanvasElement>();
-function background(t: number) {
-  const saved = cache.get(t);
-  if (saved) return saved;
-  const canvas = document.createElement("canvas");
-  canvas.width = 1920;
-  canvas.height = 1080;
-  const g = canvas.getContext("2d")!;
-  g.scale(1.2, 1.2);
-  const [, dark, mid, accent] = themes[t];
-  const grad = g.createLinearGradient(0, 0, 1490, 540);
-  grad.addColorStop(0, dark);
-  grad.addColorStop(1, mid);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 1600, 900);
-  function glow(x: number, y: number, r: number, color: string) {
-    const a = g.createRadialGradient(x, y, 0, x, y, r);
-    a.addColorStop(0, color);
-    a.addColorStop(1, color.slice(0, 7) + "00");
-    g.fillStyle = a;
-    g.fillRect(0, 0, 1600, 900);
-  }
-  glow(1540, 480, 680, accent + "75");
-  glow(170, 1010, 480, accent + "40");
-  for (let i = 0; i < 180; i++) {
-    g.fillStyle = i % 4 ? "#ffffff45" : "#ffffff88";
-    g.beginPath();
-    g.arc(
-      (i * 823.4) % 1610,
-      450 + 445 * Math.sin(i * i),
-      (i % 3) * 0.75 + 0.5,
-      0,
-      7,
-    );
-    g.fill();
-  }
-  g.globalCompositeOperation = "screen";
-  for (let i = 0; i < 84; i++) {
-    g.beginPath();
-    g.moveTo(360, 1010 + i * 3);
-    g.bezierCurveTo(940, 540 + i * 6, 1260, 1310 - i * 5, 1690, -40 + i * 9);
-    g.lineWidth = 1.7;
-    g.strokeStyle = accent + (i < 38 ? "83" : "49");
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-100, 720 + i * 4);
-    g.bezierCurveTo(550, 1200 - i * 2, 1230, 590 + i * 7, 1700, 310 + i * 4);
-    g.strokeStyle = accent + "48";
-    g.stroke();
-  }
-  glow(1550, 460, 200, accent + "78");
-  glow(1200, 814, 180, accent + "59");
-  g.globalCompositeOperation = "source-over";
-  g.save();
-  g.translate(88, 50);
-  g.scale(0.148, 0.148);
-  const paths = String(faPython.icon[4]).split("M").slice(1);
-  [0, 2].forEach((i) => {
-    g.fillStyle = i ? "#60aff0" : "#ffda4b";
-    g.fill(new Path2D("M" + paths[i] + "M" + paths[i + 1]), "evenodd");
-  });
-  g.restore();
-  g.fillStyle = "white";
-  g.font = `650 39px ${sans}`;
-  g.fillText("Python Quiz", 176, 103);
-  cache.set(t, canvas);
-  return canvas;
-}
+  ]).then(resetScenes));
+const darkSyntax = {
+  call: "#70cfff",
+  number: "#ffbc79",
+  string: "#8cf3c4",
+  operator: "#ef8dff",
+  plain: "#f7f6ff",
+};
+const lightSyntax = {
+  call: "#1a56b8",
+  number: "#a3460b",
+  string: "#0e6a4b",
+  operator: "#93259f",
+  plain: "#1b1e30",
+};
 export function draw(
   canvas: HTMLCanvasElement,
   q: Quiz,
