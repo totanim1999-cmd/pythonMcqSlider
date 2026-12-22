@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Play,
@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { banglaExample, example, parse, type Quiz } from "./quiz";
 import { draw, exportDeck, fontsReady } from "./render";
-import { applyTheme, styles, themes } from "./themes";
+import { styles, themes } from "./themes";
 import { exportPdf } from "./pdf";
 
 function Slide({
@@ -41,7 +41,8 @@ function Slide({
   useEffect(() => {
     let active = true;
     function paint() {
-      if (active && ref.current) draw(ref.current, q, i, t, show, small);
+      if (active && ref.current)
+        draw(ref.current, q, i, t, { reveal: show, width: small ? 400 : 1920 });
     }
     paint();
     fontsReady().then(paint, paint);
@@ -115,7 +116,6 @@ export default function App() {
       save(false);
     }
   }, [raw, deck, theme]);
-  useLayoutEffect(() => applyTheme(themes[theme]), [theme]);
   useEffect(() => {
     if (!menu) return;
     function outside(e: PointerEvent) {
