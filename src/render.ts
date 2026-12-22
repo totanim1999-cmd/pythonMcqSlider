@@ -1,6 +1,15 @@
 import { type Quiz } from "./quiz";
-import { badge, panel, resetScenes, sans, scene, tick } from "./skins";
-import { inkOf, textOn, themes } from "./themes";
+import {
+  badge,
+  badgeInk,
+  panel,
+  resetScenes,
+  sans,
+  scene,
+  tick,
+  type Box,
+} from "./skins";
+import { inkOf, textOn, themes, type Theme } from "./themes";
 // Kalpurush only covers Bangla (see its unicode-range), so Latin text falls
 // through to the second font.
 const mono = 'Kalpurush, "JetBrains Mono", monospace';
@@ -28,51 +37,77 @@ const lightSyntax = {
   operator: "#93259f",
   plain: "#1b1e30",
 };
+
+/** Where everything goes on the 1600 x 900 slide. */
+export function layout(q: Quiz, t: Theme) {
+  const bento = t.style === "bento";
+  const [top, bottom] = bento ? [298, 856] : [307, 830];
+  const [left, leftWidth] = bento ? [44, 872] : [90, 826];
+  const [right, rightWidth] = bento ? [940, 616] : [964, 546];
+  const rows = q.options.length;
+  const gap = rows > 5 ? 12 : bento ? 24 : 21;
+  const h = Math.min(164, (bottom - top - gap * (rows - 1)) / rows);
+  const code = 116 + 55 * (q.code.split("\n").length - 1);
+  return {
+    titleCard: bento ? ([44, 44, 1092, 230, 34] as Box) : null,
+    title: bento ? [84, 64, 1012, 190] : [90, 140, 1420, 140],
+    pill: (bento ? [1160, 174, 396, 100, 34] : [1228, 48, 282, 76, 38]) as Box,
+    // The rest of the left side is deliberately left as plain background.
+    code: q.code
+      ? ([left, top, leftWidth, Math.min(bottom - top, code), 21] as Box)
+      : null,
+    options: q.options.map(
+      (_, i): Box => [right, top + i * (h + gap), rightWidth, h, 24],
+    ),
+  };
+}
+
+/**
+ * Draws a slide. `layer` limits it to the artwork (background, cards, letter
+ * tiles) or to the text on a transparent canvas; the PDF stores them apart.
+ * Returns the areas that contain text, as [x, y, width, height].
+ */
 export function draw(
   canvas: HTMLCanvasElement,
   q: Quiz,
   n: number,
-  t: number,
-  reveal = false,
-  small = false,
-  pixelScale = 1,
-  textOnly = false,
+  theme: number,
+  {
+    reveal = false,
+    width: w = 1920,
+    layer,
+  }: { reveal?: boolean; width?: number; layer?: "art" | "text" } = {},
 ) {
-  const w = (small ? 400 : 1920) * pixelScale;
+  const t = themes[theme];
+  const k = w / 1600;
   canvas.width = w;
   canvas.height = (w * 9) / 16;
   const c = canvas.getContext("2d")!;
-  c.scale(w / 1600, w / 1600);
-  if (!textOnly) c.drawImage(background(t), 0, 0, 1600, 900);
-  else {
-    c.fillStyle = "white";
-    c.font = `650 39px ${sans}`;
-    c.fillText("Python Quiz", 176, 103);
+  c.scale(k, k);
+  const at = layout(q, t);
+  const tile = ([x, y, , h]: Box): Box => {
+    const b = Math.min(68, h * 0.72);
+    return [x + 30, y + (h - b) / 2, b, b, 17];
+  };
+  const isCorrect = (i: number) => reveal && i === q.answer;
+
+  if (layer !== "text") {
+    const s = scene(t, w);
+    c.drawImage(s.image, 0, 0, 1600, 900);
+    if (at.titleCard) panel(c, t, s, k, "card", at.titleCard);
+    panel(c, t, s, k, "pill", at.pill);
+    if (at.code) panel(c, t, s, k, "code", at.code);
+    at.options.forEach((box, i) => {
+      panel(c, t, s, k, "option", box, isCorrect(i));
+      badge(c, t, k, tile(box), isCorrect(i));
+      if (isCorrect(i) && t.style !== "classic")
+        tick(c, box[0] + box[2] - 14, box[1] + 10);
+    });
   }
-  function box(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    r: number,
-    fill: string,
-    line: string,
-  ) {
-    if (textOnly) return;
-    c.beginPath();
-    c.roundRect(x, y, width, height, r);
-    c.fillStyle = fill;
-    c.fill();
-    c.strokeStyle = line;
-    c.lineWidth = 2;
-    c.stroke();
-  }
-  box(1228, 48, 282, 76, 38, "#ffffff16", "#ffffff42");
-  c.fillStyle = "white";
-  c.textAlign = "center";
-  c.font = `600 33px ${sans}`;
-  c.fillText("Question " + String(n + 1).padStart(2, "0"), 1369, 98);
-  c.textAlign = "left";
+  const areas: [number, number, number, number][] = [];
+  if (layer === "art") return areas;
+
+  const syntax = t.light ? lightSyntax : darkSyntax;
   function text(
     value: string,
     x: number,
@@ -81,6 +116,7 @@ export function draw(
     height: number,
     size: number,
     bold: number,
+    ink = inkOf(t),
     code = false,
   ) {
     let lines: string[] = [];
@@ -92,17 +128,28 @@ export function draw(
         for (const word of row.split(/(\s+)/)) {
           if (c.measureText(line + word).width > width && line.trim()) {
             lines.push(line.trimEnd());
-            line = "";
-          }
-          line += word;
+            line = word.trimStart();
+          } else line += word;
         }
         lines.push(line);
       }
       if (lines.length * size * 1.25 <= height) break;
       size -= 2;
     } while (size > 6);
-    c.fillStyle = "white";
+    c.fillStyle = ink;
     c.textBaseline = "middle";
+    // Tall Bangla marks can reach a little past the line height.
+    const used = Math.min(
+      width,
+      Math.max(...lines.map((line) => c.measureText(line).width)),
+    );
+    const tall = lines.length * size * 1.25 + size * 0.7;
+    areas.push([
+      (c.textAlign === "center" ? x - used / 2 : x) - 10,
+      y + (height - tall) / 2,
+      used + 20,
+      tall,
+    ]);
     lines.forEach((line, i) => {
       const cy = y + height / 2 + (i - (lines.length - 1) / 2) * size * 1.25;
       if (code && c.measureText(line).width <= width) {
@@ -112,58 +159,56 @@ export function draw(
         )) {
           c.fillStyle =
             token === "print"
-              ? "#70cfff"
+              ? syntax.call
               : /^\d/.test(token)
-                ? "#ffbc79"
+                ? syntax.number
                 : /^["']/.test(token)
-                  ? "#8cf3c4"
+                  ? syntax.string
                   : /^[+\-*%=/]/.test(token)
-                    ? "#ef8dff"
-                    : "#f7f6ff";
+                    ? syntax.operator
+                    : syntax.plain;
           c.fillText(token, dx, cy);
           dx += c.measureText(token).width;
         }
       } else c.fillText(line, x, cy, width);
     });
   }
-  const rows = q.options.length;
-  text(q.title, 90, 140, 1420, 140, 60, 720);
-  const gap = rows > 5 ? 12 : 21;
-  const h = Math.min(164, (523 - gap * (rows - 1)) / rows);
-  // The rest of the left side is deliberately left as plain theme background.
-  if (q.code) {
-    const height = Math.min(523, 116 + 55 * (q.code.split("\n").length - 1));
-    box(90, 307, 826, height, 21, "#080b22ed", "#ffffff32");
-    text(q.code, 126, 327, 754, height - 40, 44, 500, true);
+  const [tx, ty, tw, th] = at.title;
+  text(q.title, tx, ty, tw, th, 60, 720);
+  if (at.code) {
+    const [x, y, width, height] = at.code;
+    text(q.code, x + 36, y + 20, width - 72, height - 40, 44, 500, undefined, true);
   }
-  q.options.forEach((o, i) => {
-    const x = 964,
-      y = 307 + i * (h + gap),
-      correct = reveal && i === q.answer;
-    box(
-      x,
-      y,
-      546,
-      h,
-      24,
-      correct ? "#08795c" : "#ffffff18",
-      correct ? "#5effc6" : "#ffffff52",
-    );
-    const b = Math.min(68, h * 0.72);
-    box(
-      x + 30,
-      y + (h - b) / 2,
-      b,
-      b,
-      17,
-      correct ? "#19af80" : themes[t][3] + "9c",
-      "#ffffff14",
-    );
+  const [px, py, pw, ph] = at.pill;
+  c.textAlign = "center";
+  text(
+    "Question " + String(n + 1).padStart(2, "0"),
+    px + pw / 2,
+    py,
+    pw - 20,
+    ph,
+    33,
+    600,
+    t.style === "bento" ? textOn(t.accent) : inkOf(t),
+  );
+  at.options.forEach((box, i) => {
+    const [x, y, width, h] = box;
+    const [bx, , b] = tile(box);
     c.textAlign = "center";
-    text(q.labels[i], x + 30 + b / 2, y, b, h, 41, 700);
+    text(q.labels[i], bx + b / 2, y, b, h, b * 0.6, 700, badgeInk(t, isCorrect(i)));
     c.textAlign = "left";
-    text(o, x + 58 + b, y + 6, 456 - b, h - 12, 43, 550);
+    text(
+      q.options[i],
+      x + 58 + b,
+      y + 6,
+      width - 90 - b,
+      h - 12,
+      43,
+      550,
+      isCorrect(i) ? "#ffffff" : inkOf(t),
+    );
   });
+  return areas;
 }
 export async function exportDeck(slides: Quiz[], theme: number) {
   await fontsReady();

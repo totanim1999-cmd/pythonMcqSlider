@@ -1,73 +1,72 @@
-export type Style = "classic" | "glass" | "bento" | "neon" | "neu";
+export type Style = "aurora" | "classic" | "glass" | "bento" | "neon" | "neu";
 export type Theme = {
   name: string;
   style: Style;
   /** Dark text on a pale background. */
   light?: boolean;
-  /** Slide and page background. */
+  /** Slide background. */
   base: string;
   /** Second background stop, or the card colour for flat styles. */
   mid: string;
   accent: string;
-  /** Supporting colours: glass orbs, bento letters, the second neon tube. */
+  /** Supporting colours: aurora curtains, glass orbs, the second neon tube. */
   extra: string[];
 };
 
 // The saved deck stores a theme by its position, so add new themes at the end
 // of the list. The picker groups them by style.
 export const themes: Theme[] = [
-  classic("Cosmic Violet", "#10112e", "#251663", "#9864ff"),
-  classic("Ocean Blue", "#04162e", "#073e73", "#36cafe"),
-  classic("Emerald", "#041e24", "#084b49", "#34efbb"),
-  classic("Rose", "#230c29", "#601d54", "#ff77ad"),
+  classic("Cosmic Violet", "#06060f", "#150c3a", "#9864ff"),
+  classic("Ocean Blue", "#02080f", "#04213f", "#36cafe"),
+  classic("Emerald", "#020b0c", "#052a29", "#34efbb"),
+  classic("Rose", "#0d050f", "#330f2d", "#ff77ad"),
   {
     name: "Aurora Glass",
     style: "glass",
-    base: "#0a1030",
-    mid: "#251c5c",
+    base: "#04060f",
+    mid: "#0e0b26",
     accent: "#6ff0dc",
     extra: ["#1fd1c1", "#7a5cff", "#ff5fa8"],
   },
   {
     name: "Sunset Glass",
     style: "glass",
-    base: "#2b0f33",
-    mid: "#6b1f45",
+    base: "#0c0510",
+    mid: "#260c1c",
     accent: "#ffbd7a",
     extra: ["#ff8a4c", "#ff4778", "#8f5cff"],
   },
   {
     name: "Lagoon Glass",
     style: "glass",
-    base: "#03202e",
-    mid: "#0a4c63",
+    base: "#020a10",
+    mid: "#052029",
     accent: "#7be6ff",
     extra: ["#22c7b0", "#2f7dff", "#9be15d"],
   },
   {
-    name: "Frost Glass",
+    name: "Obsidian Glass",
     style: "glass",
-    light: true,
-    base: "#dbe7fb",
-    mid: "#f5e6f8",
-    accent: "#4a42d4",
-    extra: ["#73b2ff", "#bd92ff", "#ff9dbd"],
+    base: "#050507",
+    mid: "#111218",
+    accent: "#b9c6ff",
+    extra: ["#5b6b9c", "#8088a8", "#4b5270"],
   },
   {
     name: "Midnight Bento",
     style: "bento",
-    base: "#0a0b0f",
-    mid: "#191b22",
+    base: "#050507",
+    mid: "#16181e",
     accent: "#c8f04f",
-    extra: ["#8db6ff", "#ffb56b", "#f59ac4"],
+    extra: [],
   },
   {
     name: "Plum Bento",
     style: "bento",
-    base: "#170d1e",
-    mid: "#2a1935",
+    base: "#0a060d",
+    mid: "#20142a",
     accent: "#ffb0cf",
-    extra: ["#c7a2ff", "#ffd07a", "#8fe0d2"],
+    extra: [],
   },
   {
     name: "Paper Bento",
@@ -76,46 +75,45 @@ export const themes: Theme[] = [
     base: "#efebe3",
     mid: "#fffefb",
     accent: "#c2401c",
-    extra: ["#2459c4", "#0c7257", "#8a3fa8"],
+    extra: [],
   },
   {
-    name: "Garden Bento",
+    name: "Forest Bento",
     style: "bento",
-    light: true,
-    base: "#dfeae2",
-    mid: "#fbfdfb",
-    accent: "#14644a",
-    extra: ["#9a4a0c", "#2f5bb0", "#a5316b"],
+    base: "#040806",
+    mid: "#11201a",
+    accent: "#7ee0a8",
+    extra: [],
   },
   {
     name: "Cyberpunk Neon",
     style: "neon",
-    base: "#07050e",
-    mid: "#1a0a2a",
+    base: "#050309",
+    mid: "#12071d",
     accent: "#ff3ddb",
     extra: ["#1fe5ff"],
   },
   {
     name: "Matrix Neon",
     style: "neon",
-    base: "#020805",
-    mid: "#06210f",
+    base: "#010503",
+    mid: "#04160a",
     accent: "#3dff8b",
     extra: ["#c4ff3d"],
   },
   {
     name: "Electric Neon",
     style: "neon",
-    base: "#030712",
-    mid: "#0a1740",
+    base: "#02040b",
+    mid: "#070f2a",
     accent: "#3db4ff",
     extra: ["#a07dff"],
   },
   {
     name: "Inferno Neon",
     style: "neon",
-    base: "#0c0504",
-    mid: "#2c0d05",
+    base: "#080302",
+    mid: "#1f0a04",
     accent: "#ff6a2b",
     extra: ["#ffc733"],
   },
@@ -129,30 +127,60 @@ export const themes: Theme[] = [
     extra: [],
   },
   {
-    name: "Sand Soft",
+    name: "Espresso Soft",
     style: "neu",
-    light: true,
-    base: "#ebe2d7",
-    mid: "#ebe2d7",
-    accent: "#a34218",
+    base: "#1b1613",
+    mid: "#1b1613",
+    accent: "#ffb27a",
     extra: [],
   },
   {
-    name: "Blush Soft",
+    name: "Mulberry Soft",
     style: "neu",
-    light: true,
-    base: "#f0dfe5",
-    mid: "#f0dfe5",
-    accent: "#ab2a5e",
+    base: "#1c141a",
+    mid: "#1c141a",
+    accent: "#ff9cc4",
     extra: [],
   },
   {
     name: "Graphite Soft",
     style: "neu",
-    base: "#2b2e37",
-    mid: "#2b2e37",
+    base: "#17191e",
+    mid: "#17191e",
     accent: "#83c9ff",
     extra: [],
+  },
+  {
+    name: "Northern Lights",
+    style: "aurora",
+    base: "#020507",
+    mid: "#040b12",
+    accent: "#4df5b0",
+    extra: ["#22e39a", "#19b8d8", "#7a4dff"],
+  },
+  {
+    name: "Violet Aurora",
+    style: "aurora",
+    base: "#040308",
+    mid: "#0b0716",
+    accent: "#c09bff",
+    extra: ["#8f5bff", "#e04fd0", "#2f7bff"],
+  },
+  {
+    name: "Crimson Aurora",
+    style: "aurora",
+    base: "#070304",
+    mid: "#12060b",
+    accent: "#ff8fa3",
+    extra: ["#ff3d6e", "#b23dff", "#ff8a3d"],
+  },
+  {
+    name: "Polar Aurora",
+    style: "aurora",
+    base: "#020409",
+    mid: "#050a18",
+    accent: "#79d8ff",
+    extra: ["#2fb4ff", "#25e0c0", "#5a5cff"],
   },
 ];
 function classic(
@@ -165,6 +193,7 @@ function classic(
 }
 
 export const styles: [Style, string][] = [
+  ["aurora", "Aurora"],
   ["glass", "Glassmorphism"],
   ["bento", "Bento grid"],
   ["neon", "Dark neon glow"],
@@ -181,23 +210,4 @@ export function textOn(color: string) {
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#10121c" : "#ffffff";
-}
-
-/** Restyles the app itself; index.css has the rules for each data-ui value. */
-export function applyTheme(t: Theme) {
-  const root = document.documentElement;
-  root.dataset.ui = t.style;
-  root.dataset.mode = t.style === "classic" || t.light ? "light" : "dark";
-  const vars = {
-    "--base": t.base,
-    "--mid": t.mid,
-    "--tint": t.accent,
-    "--on-tint": textOn(t.accent),
-    "--ink": inkOf(t),
-    "--x1": t.extra[0] ?? t.accent,
-    "--x2": t.extra[1] ?? t.accent,
-    "--x3": t.extra[2] ?? t.accent,
-  };
-  for (const [name, value] of Object.entries(vars))
-    root.style.setProperty(name, value);
 }

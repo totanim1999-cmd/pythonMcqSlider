@@ -138,6 +138,53 @@ function neonScene(g: G, t: Theme, k: number) {
   }
 }
 
+/** Northern lights: curtains of light rays over a black, starry sky. */
+function auroraScene(g: G, t: Theme) {
+  const [a, b, c] = t.extra;
+  for (let i = 0; i < 150; i++) {
+    g.fillStyle = i % 5 ? "#ffffff3d" : "#ffffff94";
+    g.beginPath();
+    g.arc((i * 523.7) % 1600, (i * i * 37.3) % 900, 0.7 + (i % 3) * 0.5, 0, 7);
+    g.fill();
+  }
+  // The curtains are drawn small and enlarged, which softens them.
+  const sky = canvasOf(400);
+  const p = sky.getContext("2d")!;
+  p.scale(0.25, 0.25);
+  p.globalCompositeOperation = "screen";
+  const curtains: [number, number, string, string, number][] = [
+    [520, 390, b, c, 0.4],
+    [900, 420, c, b, 0.4],
+    [735, 500, a, b, 0.62],
+  ];
+  curtains.forEach(([base, height, low, high, strength], n) => {
+    const ray = canvasOf(1, 256);
+    const r = ray.getContext("2d")!;
+    const fade = r.createLinearGradient(0, 0, 0, 256);
+    fade.addColorStop(0, high + "00");
+    fade.addColorStop(0.5, high + "70");
+    fade.addColorStop(0.86, low + "f0");
+    fade.addColorStop(1, low + "00");
+    r.fillStyle = fade;
+    r.fillRect(0, 0, 1, 256);
+    for (let x = -20; x < 1620; x += 4) {
+      const u = x / 1600 + n * 0.37;
+      const foot =
+        base + 105 * Math.sin(u * 5.1 + n) + 38 * Math.sin(u * 13.7 + n * 2);
+      const top = height * (0.78 + 0.22 * Math.sin(u * 23 + n));
+      const folds =
+        0.62 + 0.24 * Math.sin(u * 41 + n) + 0.14 * Math.sin(u * 97 + n * 3);
+      p.globalAlpha = strength * folds * 0.5;
+      p.drawImage(ray, x, foot - top, 9, top);
+    }
+  });
+  g.save();
+  g.globalCompositeOperation = "screen";
+  g.imageSmoothingQuality = "high";
+  g.drawImage(sky, 0, 0, 1600, 900);
+  g.restore();
+}
+
 function neuScene(g: G, t: Theme, k: number) {
   // Nested dishes pressed out of the bottom left corner.
   for (const r of [330, 235, 140])
@@ -166,7 +213,7 @@ function tube(g: G, k: number, color: string, strength = 1) {
 const relief = (t: Theme) =>
   t.light
     ? { hi: "#ffffff", lo: "#1f264638" }
-    : { hi: "#ffffff17", lo: "#00000085" };
+    : { hi: "#ffffff24", lo: "#000000a8" };
 function raised(g: G, t: Theme, k: number, b: Box, depth = 1, fill = t.base) {
   const { hi, lo } = relief(t);
   g.save();
@@ -228,6 +275,7 @@ export function scene(t: Theme, w: number): Scene {
   g.fillRect(0, 0, 1600, 900);
   if (t.style === "classic") classicScene(g, t);
   if (t.style === "glass") glassScene(g, t);
+  if (t.style === "aurora") auroraScene(g, t);
   if (t.style === "neon") neonScene(g, t, k);
   if (t.style === "neu") neuScene(g, t, k);
   const made: Scene = { image };
@@ -236,7 +284,8 @@ export function scene(t: Theme, w: number): Scene {
     panel(g, t, made, k, "card", [1160, 44, 396, 106, 34]);
     brand(g, t, 1198, 60);
   } else brand(g, t, 88, 50);
-  sizes.set(w, made);
+  // Export-sized scenes are huge and used only once or twice.
+  if (w <= 1920) sizes.set(w, made);
   return made;
 }
 // Scaling down and back up is a blur that works in every browser; Safari has
@@ -260,9 +309,8 @@ export function panel(
   k: number,
   kind: Kind,
   b: Box,
-  state: { correct?: boolean; index?: number } = {},
+  correct = false,
 ) {
-  const { correct = false, index = 0 } = state;
   const [x, y, w, h, r] = b;
   if (t.style === "classic") {
     const [fill, line] = correct
@@ -277,6 +325,14 @@ export function panel(
     g.fillStyle = fill;
     g.fill();
     g.strokeStyle = line;
+    g.lineWidth = 2;
+    g.stroke();
+  }
+  if (t.style === "aurora") {
+    path(g, b);
+    g.fillStyle = correct ? GOOD : t.base + (kind === "code" ? "e0" : "b8");
+    g.fill();
+    g.strokeStyle = correct ? "#7dffd4" : t.accent + "80";
     g.lineWidth = 2;
     g.stroke();
   }
@@ -335,7 +391,7 @@ export function panel(
       k,
       correct
         ? "#7dffd4"
-        : (kind === "option" ? index % 2 : kind === "code")
+        : kind === "code"
           ? t.extra[0]
           : t.accent,
       correct ? 1 : 0.9,
@@ -347,44 +403,26 @@ export function panel(
   }
 }
 
-/** Draws the tile behind an option letter and returns the letter's colour. */
-export function badge(
-  g: G,
-  t: Theme,
-  k: number,
-  b: Box,
-  index: number,
-  correct: boolean,
-) {
-  const fillWith = (color: string) => {
-    path(g, b);
-    g.fillStyle = color;
-    g.fill();
-  };
-  if (t.style === "classic") {
-    fillWith(correct ? "#19af80" : t.accent + "9c");
-    g.strokeStyle = "#ffffff14";
-    g.lineWidth = 2;
-    g.stroke();
-    return "#ffffff";
-  }
-  if (correct) {
-    fillWith("#ffffff");
-    return GOOD;
-  }
-  if (t.style === "neon") {
-    const color = index % 2 ? t.extra[0] : t.accent;
-    fillWith(color);
-    return textOn(color);
-  }
-  if (t.style === "neu") {
-    pressed(g, t, k, b);
-    return t.accent;
-  }
-  const color =
-    t.style === "bento" ? [t.accent, ...t.extra][index % 4] : t.accent;
-  fillWith(color);
-  return textOn(color);
+/** Draws the tile behind an option letter: the same colour for every option. */
+export function badge(g: G, t: Theme, k: number, b: Box, correct: boolean) {
+  if (t.style === "neu" && !correct) return pressed(g, t, k, b);
+  const classic = t.style === "classic";
+  path(g, b);
+  g.fillStyle = correct
+    ? classic
+      ? "#19af80"
+      : "#ffffff"
+    : t.accent + (classic ? "9c" : "");
+  g.fill();
+  if (!classic) return;
+  g.strokeStyle = "#ffffff14";
+  g.lineWidth = 2;
+  g.stroke();
+}
+export function badgeInk(t: Theme, correct: boolean) {
+  if (t.style === "classic") return "#ffffff";
+  if (correct) return GOOD;
+  return t.style === "neu" ? t.accent : textOn(t.accent);
 }
 
 /** Marks the correct option with a tick on its corner. */
