@@ -1,5 +1,14 @@
 import { faPython } from "@fortawesome/free-brands-svg-icons";
-import { letters, themes, type Quiz } from "./quiz";
+import { themes, type Quiz } from "./quiz";
+// Kalpurush only covers Bangla (see its unicode-range), so Latin text falls
+// through to the second font.
+const sans = 'Kalpurush, "Inter Variable", sans-serif';
+const mono = 'Kalpurush, "JetBrains Mono", monospace';
+export const fontsReady = () =>
+  Promise.all([
+    document.fonts.load("16px Kalpurush", "ক"),
+    document.fonts.ready,
+  ]);
 const cache = new Map<number, HTMLCanvasElement>();
 function background(t: number) {
   const saved = cache.get(t);
@@ -63,15 +72,10 @@ function background(t: number) {
   });
   g.restore();
   g.fillStyle = "white";
-  g.font = "650 39px Inter Variable";
+  g.font = `650 39px ${sans}`;
   g.fillText("Python Quiz", 176, 103);
   cache.set(t, canvas);
   return canvas;
-}
-export function writingTop(q: Quiz) {
-  return q.code
-    ? 339 + Math.min(236, 116 + 45 * (q.code.split("\n").length - 1))
-    : 307;
 }
 export function draw(
   canvas: HTMLCanvasElement,
@@ -107,7 +111,7 @@ export function draw(
   box(1228, 48, 282, 76, 38, "#ffffff16", "#ffffff42");
   c.fillStyle = "white";
   c.textAlign = "center";
-  c.font = "600 33px Inter Variable";
+  c.font = `600 33px ${sans}`;
   c.fillText("Question " + String(n + 1).padStart(2, "0"), 1369, 98);
   c.textAlign = "left";
   function text(
@@ -118,11 +122,11 @@ export function draw(
     height: number,
     size: number,
     bold: number,
-    mono = false,
+    code = false,
   ) {
     let lines: string[] = [];
     do {
-      c.font = `${bold} ${size}px ${mono ? "JetBrains Mono" : "Inter Variable"}`;
+      c.font = `${bold} ${size}px ${code ? mono : sans}`;
       lines = [];
       for (const row of value.split("\n")) {
         let line = "";
@@ -142,7 +146,7 @@ export function draw(
     c.textBaseline = "middle";
     lines.forEach((line, i) => {
       const cy = y + height / 2 + (i - (lines.length - 1) / 2) * size * 1.25;
-      if (mono && c.measureText(line).width <= width) {
+      if (code && c.measureText(line).width <= width) {
         let dx = x;
         for (const token of line.split(
           /(\bprint\b|\b\d+\b|".*?"|'.*?'|\*\*|\/\/|[+\-*%=])/g,
@@ -165,19 +169,14 @@ export function draw(
   }
   const rows = q.options.length;
   text(q.title, 90, 140, 1420, 140, 60, 720);
-  const top = writingTop(q);
-  if (q.code) {
-    box(90, 307, 826, top - 339, 21, "#080b22ed", "#ffffff32");
-    text(q.code, 126, 307, 754, top - 339, 44, 500, true);
-  }
-  box(90, top, 826, 830 - top, 21, "#0a0c2980", "#ffffff42");
-  c.font = "600 30px Inter Variable";
-  c.fillStyle = "#d2d3ef";
-  c.fillText("Explanation", 126, top + 49);
-  c.fillStyle = "#ffffff25";
-  c.fillRect(126, top + 85, 754, 2);
   const gap = rows > 5 ? 12 : 21;
   const h = Math.min(164, (523 - gap * (rows - 1)) / rows);
+  // The rest of the left side is deliberately left as plain theme background.
+  if (q.code) {
+    const height = Math.min(523, 116 + 55 * (q.code.split("\n").length - 1));
+    box(90, 307, 826, height, 21, "#080b22ed", "#ffffff32");
+    text(q.code, 126, 327, 754, height - 40, 44, 500, true);
+  }
   q.options.forEach((o, i) => {
     const x = 964,
       y = 307 + i * (h + gap),
@@ -202,16 +201,13 @@ export function draw(
       "#ffffff14",
     );
     c.textAlign = "center";
-    text(letters[i] || String(i + 1), x + 30 + b / 2, y, b, h, 41, 700);
+    text(q.labels[i], x + 30 + b / 2, y, b, h, 41, 700);
     c.textAlign = "left";
     text(o, x + 58 + b, y + 6, 456 - b, h - 12, 43, 550);
   });
 }
-export async function exportDeck(
-  slides: Quiz[],
-  theme: number,
-  explanations: string[],
-) {
+export async function exportDeck(slides: Quiz[], theme: number) {
+  await fontsReady();
   const { default: PowerPoint } = await import("pptxgenjs");
   const deck = new PowerPoint();
   deck.layout = "LAYOUT_WIDE";
@@ -227,15 +223,8 @@ export async function exportDeck(
       w: 13.3333,
       h: 7.5,
     });
-    const notes = [
-      q.answer >= 0
-        ? `Answer: ${letters[q.answer]}) ${q.options[q.answer]}`
-        : "",
-      explanations[i]?.trim(),
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-    if (notes) page.addNotes(notes);
+    if (q.answer >= 0)
+      page.addNotes(`Answer: ${q.labels[q.answer]}) ${q.options[q.answer]}`);
   });
   await deck.writeFile({ fileName: "Python Quiz.pptx" });
 }

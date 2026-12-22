@@ -1,8 +1,14 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 @import "@fontsource/jetbrains-mono/400.css";
+@font-face {
+  font-family: Kalpurush;
+  src: url("./fonts/kalpurush.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D, U+25CC;
+}
 :root {
-  font-family: "Inter Variable", sans-serif;
+  font-family: Kalpurush, "Inter Variable", sans-serif;
   color: #191b32;
   background: #f7f8fc;
   --violet: #6844ec;
@@ -208,7 +214,8 @@ textarea {
   border-radius: 10px;
   padding: 15px 16px;
   font:
-    400 13.5px/1.68 "JetBrains Mono",
+    400 13.5px/1.68 Kalpurush,
+    "JetBrains Mono",
     monospace;
   scrollbar-width: thin;
   scrollbar-color: #cdd1e0 transparent;
@@ -415,6 +422,15 @@ canvas {
   background: #f4f5fb;
   border-radius: 10px;
   white-space: pre-wrap;
+  font-family: Kalpurush, "JetBrains Mono", monospace;
+}
+.guide .dialog {
+  width: min(600px, 92vw);
+}
+.samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
 }
 .close {
   position: absolute;
@@ -605,48 +621,4 @@ canvas {
   h1 {
     font-size: 25px;
   }
-}
-.board {
-  position: relative;
-  container-type: inline-size;
-}
-.writing {
-  position: absolute;
-  left: 7.875%;
-  width: 47.125%;
-  bottom: 10%;
-}
-.writing textarea,
-.writing button {
-  display: block;
-  position: absolute;
-  inset: 0;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  border-radius: 3px;
-  padding: 0;
-  text-align: left;
-  font:
-    450 max(11px, 2.2cqw)/1.35 "Inter Variable",
-    sans-serif;
-  color: white;
-  scrollbar-color: #ffffff50 transparent;
-}
-.writing textarea::placeholder,
-.writing button {
-  color: #babbd7;
-}
-.writing button {
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  cursor: text;
-}
-.writing button:hover {
-  color: white;
-}
-.writing textarea:focus-visible {
-  outline: 1px solid #ffffff47;
-  outline-offset: 4px;
 }
