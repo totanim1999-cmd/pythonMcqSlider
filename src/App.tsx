@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { banglaExample, example, parse, themes, type Quiz } from "./quiz";
 import { draw, exportDeck, fontsReady } from "./render";
+import { exportPdf } from "./pdf";
 
 function Slide({
   q,
@@ -143,12 +144,15 @@ export default function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  async function download() {
+  async function download(format: "pdf" | "pptx") {
     setBusy(true);
     try {
-      await exportDeck(list, theme);
-    } catch {
-      say("Export failed. Please try again.");
+      if (format === "pdf") await exportPdf(list, theme);
+      else await exportDeck(list, theme);
+      say(`${format.toUpperCase()} exported successfully`);
+    } catch (error) {
+      console.error("Export failed", error);
+      say(`${format.toUpperCase()} export failed. Please try again.`);
     } finally {
       setBusy(false);
     }
@@ -219,9 +223,18 @@ export default function App() {
               Present
             </button>
             <button
+              className="outline"
+              disabled={!q || busy}
+              onClick={() => download("pdf")}
+              title="Download a zoom-friendly, high-quality PDF"
+            >
+              <FileText />
+              {busy ? "Exporting…" : "Export PDF"}
+            </button>
+            <button
               className="primary"
               disabled={!q || busy}
-              onClick={download}
+              onClick={() => download("pptx")}
             >
               <Download />
               {busy ? "Exporting…" : "Export PPTX"}
@@ -428,8 +441,9 @@ export default function App() {
                   answer reveal and adds the key to PowerPoint speaker notes.
                 </p>
                 <p>
-                  Select Generate Slides after editing to update the preview and
-                  export.
+                  Select Generate Slides after editing to update the preview.
+                  Export a PDF for crisp, zoom-friendly slides or a PPTX to
+                  continue editing in presentation software.
                 </p>
                 <button
                   className="primary"

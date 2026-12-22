@@ -84,13 +84,20 @@ export function draw(
   t: number,
   reveal = false,
   small = false,
+  pixelScale = 1,
+  textOnly = false,
 ) {
-  const w = small ? 400 : 1920;
+  const w = (small ? 400 : 1920) * pixelScale;
   canvas.width = w;
   canvas.height = (w * 9) / 16;
   const c = canvas.getContext("2d")!;
   c.scale(w / 1600, w / 1600);
-  c.drawImage(background(t), 0, 0, 1600, 900);
+  if (!textOnly) c.drawImage(background(t), 0, 0, 1600, 900);
+  else {
+    c.fillStyle = "white";
+    c.font = `650 39px ${sans}`;
+    c.fillText("Python Quiz", 176, 103);
+  }
   function box(
     x: number,
     y: number,
@@ -100,6 +107,7 @@ export function draw(
     fill: string,
     line: string,
   ) {
+    if (textOnly) return;
     c.beginPath();
     c.roundRect(x, y, width, height, r);
     c.fillStyle = fill;
