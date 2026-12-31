@@ -23,14 +23,14 @@ export const fontsReady = () =>
     document.fonts.load('16px "JetBrains Mono"'),
     document.fonts.ready,
   ]).then(resetScenes));
-const darkSyntax = {
+export const darkSyntax = {
   call: "#70cfff",
   number: "#ffbc79",
   string: "#8cf3c4",
   operator: "#ef8dff",
   plain: "#f7f6ff",
 };
-const lightSyntax = {
+export const lightSyntax = {
   call: "#1a56b8",
   number: "#a3460b",
   string: "#0e6a4b",
